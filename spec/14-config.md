@@ -68,6 +68,8 @@
 | `notifications.email.starttls` | bool | `true` | STARTTLS при отправке; `false` — только для тестовых стендов ([21-notifications.md](21-notifications.md) §3.2) | M3 |
 | `notifications.webhook.url` | string | `""` | URL webhook-канала уведомлений; пусто = канал выключен | M3 |
 | `notifications.webhook.secret` | string | `""` | Секрет HMAC-SHA256-подписи `X-Rupor-Signature`; пусто = без подписи | M3 |
+| `stats.collect_interval` | duration | `"1h"` | Интервал фонового сбора статистики аудитории ([22-analytics.md](22-analytics.md) §4); `"0"` = сбор выключен, слой активности работает всегда | M4 |
+| `stats.post_window` | duration | `"720h"` | Окно свежести: per-пост метрики собираются для публикаций моложе этого окна (30 суток) | M4 |
 
 Типы `duration` — строки в формате Go `time.ParseDuration` (`30s`, `5m`, `1h30m`). Ключи секции `ads.templates` — идентификаторы платформ из adapter registry (`telegram`, `vk`); незаданная платформа наследует дефолтный шаблон.
 
@@ -166,6 +168,10 @@ notifications:
   webhook:
     url: ""                            # пусто = канал выключен
     secret: ""                         # HMAC-подпись X-Rupor-Signature; пусто = без подписи
+
+stats:
+  collect_interval: "1h"               # фоновый сбор статистики аудитории (22-analytics.md); "0" = выключено
+  post_window: "720h"                  # per-пост метрики — для публикаций моложе окна (30 суток)
 ```
 
 ## 5. Валидация при старте

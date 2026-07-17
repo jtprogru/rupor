@@ -68,6 +68,8 @@
 
 Порядок — по issue-голосованию, когда появятся внешние пользователи ([20-risks.md](20-risks.md), правило скоупа):
 
+- Аналитика, слой 1 — активность из собственной БД: `/api/v1/stats/*`, экран `/stats` — [22-analytics.md](22-analytics.md) §2
+- Аналитика, слой 2 — аудитория площадок: `StatsProvider`, снапшоты, сборщик — [22-analytics.md](22-analytics.md) §3–4
 - Зеркалирование TG→VK — [17-mirroring.md](17-mirroring.md)
 - `rupor publish --file` + Obsidian-воркфлоу — [16-cli.md](16-cli.md) §3
 - Новые адаптеры: Mastodon (самый дешёвый), git-блог, Bluesky, X — [04-adapters.md](04-adapters.md) §8

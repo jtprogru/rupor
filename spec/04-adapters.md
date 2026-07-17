@@ -3,7 +3,7 @@
 - **Статус:** зафиксировано
 - **Milestone:** M1 (интерфейс), M4+ (новые адаптеры)
 - **Покрывает:** FR-19, FR-13 (интерфейсный уровень), FR-14 (адаптерный уровень), FR-20
-- **Смежные файлы:** [02-content-model.md](02-content-model.md), [05-adapter-telegram.md](05-adapter-telegram.md), [06-adapter-vk.md](06-adapter-vk.md), [07-publishing.md](07-publishing.md)
+- **Смежные файлы:** [02-content-model.md](02-content-model.md), [05-adapter-telegram.md](05-adapter-telegram.md), [06-adapter-vk.md](06-adapter-vk.md), [07-publishing.md](07-publishing.md), [22-analytics.md](22-analytics.md)
 
 ## 1. Роль и границы
 
@@ -56,6 +56,16 @@ type Prober interface {
 type HealthChecker interface {
     CheckHealth(ctx context.Context, acc Account) error
 }
+
+// StatsProvider — опциональное расширение для аналитики аудитории (FR-27, 22-analytics.md):
+// снимает метрики официальным API площадки. Площадка без StatsProvider
+// в разделе статистики честно показывает «данные недоступны».
+type StatsProvider interface {
+    // AccountStats — метрики аккаунта (подписчики); вызывается сборщиком по интервалу.
+    AccountStats(ctx context.Context, acc Account) (AccountStats, error)
+    // PostStats — метрики опубликованного поста по PostRef.
+    PostStats(ctx context.Context, acc Account, ref PostRef) (PostStats, error)
+}
 ```
 
 `Account` — расшифрованные credentials подключения (`internal/adapter`): `ID int64`, `Platform string`, `Params map[string]string` (для Telegram: `bot_token`, `chat_id`; для VK: `access_token`, `owner_id`). Схема params каждой площадки — в её файле спеки.
@@ -102,6 +112,20 @@ type ExistsHint struct {
     AttachmentCount int       // число вложений
     NotBefore       time.Time // created_at публикации: посты старше не рассматриваются
 }
+
+// AccountStats / PostStats — снапшоты аудитории (FR-27, 22-analytics.md).
+// Поля — указатели: nil = площадка метрику не отдаёт (Telegram Bot API
+// не отдаёт просмотров постов) — UI отличает «недоступно» от нуля.
+type AccountStats struct {
+    Followers *int64
+}
+
+type PostStats struct {
+    Views    *int64
+    Likes    *int64
+    Reposts  *int64
+    Comments *int64
+}
 ```
 
 ## 4. Классификация ошибок
@@ -147,7 +171,7 @@ func (r *Registry) All() []Adapter
 
 ## 7. Как написать адаптер (чеклист; источник будущего docs/adapters.md)
 
-1. Пакет `internal/adapter/<platform>`, тип, реализующий `Adapter`; `HealthChecker` обязателен, `Prober` — по возможности API.
+1. Пакет `internal/adapter/<platform>`, тип, реализующий `Adapter`; `HealthChecker` обязателен, `Prober` и `StatsProvider` — по возможности API ([22-analytics.md](22-analytics.md) §3).
 2. Заполнить `Capabilities` константно; каждое значение — со ссылкой на официальную документацию площадки и датой проверки.
 3. Реализовать `Render`: вызвать `core.Degrade` с `SupportedEntities` и настроенным режимом, добавить хештеги и маркировку ([09-ads-marking.md](09-ads-marking.md)), сериализовать в формат площадки.
 4. Классифицировать **все** известные ошибки API в таблицу `код → ErrorKind` (раздел 4); неизвестные — `ErrPermanent`.

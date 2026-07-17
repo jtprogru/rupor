@@ -25,21 +25,22 @@
 | Сборка, релиз, деплой | [spec/15-deployment.md](spec/15-deployment.md) |
 | CLI-команды | [spec/16-cli.md](spec/16-cli.md) |
 | Уведомления о сбоях публикации | [spec/21-notifications.md](spec/21-notifications.md) |
+| Аналитика: статистика, StatsProvider, снапшоты | [spec/22-analytics.md](spec/22-analytics.md) |
 | Выбор следующей задачи | [spec/18-roadmap.md](spec/18-roadmap.md) |
 
 ## 3. Границы скоупа
 
-Не-цели v1 (дословно из спеки, не обсуждаются в рамках задач): не SMM-комбайн (никакой аналитики, A/B, воронок, комментариев), не мультитенантный SaaS, не блочный редактор уровня Notion, не обход ограничений площадок. Новая функциональность появляется только через issue + правку [spec/18-roadmap.md](spec/18-roadmap.md) — агент не расширяет скоуп по собственной инициативе, даже если «удобно сделать заодно».
+Не-цели v1 (дословно из спеки, не обсуждаются в рамках задач): не SMM-комбайн (без A/B, воронок, комментарий-менеджмента и рекомендаций «когда постить»; базовая статистика площадок — есть, [spec/22-analytics.md](spec/22-analytics.md)), не мультитенантный SaaS, не блочный редактор уровня Notion, не обход ограничений площадок. Новая функциональность появляется только через issue + правку [spec/18-roadmap.md](spec/18-roadmap.md) — агент не расширяет скоуп по собственной инициативе, даже если «удобно сделать заодно».
 
 ## 4. Зафиксированные технические решения
 
-Журнал D-01…D-16 — [spec/01-architecture.md](spec/01-architecture.md) §4. Краткая выжимка: SSR html/template + HTMX, Tiptap — единственный JS-island; хранилище — за репозиторными интерфейсами в `core`, SQL только в `internal/store/<backend>`, v1-бэкенд — SQLite, PostgreSQL добавляется второй реализацией без правок ядра (D-15); чистый `database/sql` без sqlc; роутер — stdlib `net/http` (Go 1.22+ паттерны); SQLite-драйвер `modernc.org/sqlite` (без cgo); entity-модель с оффсетами в рунах; YAML + ручной env-override; очередь = таблица `publications`; правки опубликованного — по кнопке per-платформа; медиа — оригинал + очищаемый кэш; свой раннер миграций; argon2id; AES-256-GCM для credentials; in-proc тикер-планировщик; prometheus/client_golang; уведомления о сбоях — best-effort каналы tg/email/webhook, email через stdlib `net/smtp` (D-16).
+Журнал D-01…D-17 — [spec/01-architecture.md](spec/01-architecture.md) §4. Краткая выжимка: SSR html/template + HTMX, Tiptap — единственный JS-island; хранилище — за репозиторными интерфейсами в `core`, SQL только в `internal/store/<backend>`, v1-бэкенд — SQLite, PostgreSQL добавляется второй реализацией без правок ядра (D-15); чистый `database/sql` без sqlc; роутер — stdlib `net/http` (Go 1.22+ паттерны); SQLite-драйвер `modernc.org/sqlite` (без cgo); entity-модель с оффсетами в рунах; YAML + ручной env-override; очередь = таблица `publications`; правки опубликованного — по кнопке per-платформа; медиа — оригинал + очищаемый кэш; свой раннер миграций; argon2id; AES-256-GCM для credentials; in-proc тикер-планировщик; prometheus/client_golang; уведомления о сбоях — best-effort каналы tg/email/webhook, email через stdlib `net/smtp` (D-16); аналитика — SQL-агрегаты по своим таблицам + опциональный `StatsProvider` адаптера со снапшотами аудитории (D-17).
 
 **Allow-list прямых Go-зависимостей:** `modernc.org/sqlite`, `gopkg.in/yaml.v3`, `golang.org/x/crypto`, `github.com/prometheus/client_golang`. Добавление зависимости или ревизия решения D-NN — только через правку спеки в том же PR, с обоснованием; молча — никогда.
 
 ## 5. Конвенции Go-кода
 
-- Layout: `cmd/rupor` + `internal/{core,store,adapter,scheduler,api,web,config,auth,media,notify,obs}` ([spec/01-architecture.md](spec/01-architecture.md) §3). Правило зависимостей: `core` не импортирует `store`/`api`/`web`; адаптеры знают только `core` и `adapter`; SQL — только внутри `internal/store/<backend>` (D-15), появление SQL в другом пакете — блокер ревью.
+- Layout: `cmd/rupor` + `internal/{core,store,adapter,scheduler,api,web,config,auth,media,notify,stats,obs}` ([spec/01-architecture.md](spec/01-architecture.md) §3). Правило зависимостей: `core` не импортирует `store`/`api`/`web`; адаптеры знают только `core` и `adapter`; SQL — только внутри `internal/store/<backend>` (D-15), появление SQL в другом пакете — блокер ревью.
 - `gofmt` обязателен, линт — `golangci-lint` (конфиг в репо); `CGO_ENABLED=0` всегда — код, требующий cgo, не принимается.
 - Ошибки: обёртка с контекстом (`fmt.Errorf("...: %w", err)`), ошибки адаптеров — только через `adapter.Error` с классификацией ([spec/04-adapters.md](spec/04-adapters.md) §4).
 - Тесты: table-driven; адаптеры тестируются через `httptest`-моки API площадок, сеть в тестах запрещена; конвертации контента обязаны иметь round-trip тесты ([spec/02-content-model.md](spec/02-content-model.md) §9).

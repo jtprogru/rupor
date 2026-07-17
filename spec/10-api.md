@@ -87,6 +87,7 @@ REST поверх JSON (UTF-8), префикс `/api/v1`. Роутинг — std
 | `GET /api/v1/attachments/{id}/file` | отдача файла вложения | M1 |
 | `GET/POST /api/v1/accounts`, `PATCH/DELETE /api/v1/accounts/{id}`, `POST /api/v1/accounts/{id}/test` | подключения площадок | M1 (PATCH — M3) |
 | `POST /api/v1/notifications/test` | тестовая отправка во все настроенные каналы уведомлений | M3 |
+| `GET /api/v1/stats/summary`, `GET /api/v1/stats/platforms` | статистика: сводная и в разрезе площадок | M4 |
 | `GET /api/v1/meta` | таймзона и версия инсталляции (для API-клиентов и CLI) | M4 |
 | `GET /healthz`, `GET /readyz`, `GET /metrics` | служебные, вне `/api/v1` | M0 |
 
@@ -152,6 +153,11 @@ REST поверх JSON (UTF-8), префикс `/api/v1`. Роутинг — std
 ### Уведомления
 
 - **`POST /api/v1/notifications/test`** — тестовое событие во все настроенные каналы уведомлений о сбоях ([21-notifications.md](21-notifications.md) §6). Каналы настраиваются только в конфиге — API их не создаёт и не редактирует. Ответ `200`: `{"items": [{"channel": "telegram", "status": "ok", "error": null}, {"channel": "webhook", "status": "error", "error": "connection refused"}]}` — по элементу на настроенный канал; без настроенных каналов — пустой `items`. Коды: `200`.
+
+### Статистика
+
+- **`GET /api/v1/stats/summary?from=&to=`** — сводная статистика ([22-analytics.md](22-analytics.md) §5): активность из собственной БД за период (посты, публикации по статусам, ретраи, доля рекламы, задержка отложенных) + суммарные подписчики по последним снапшотам. Дефолт периода — последние 30 дней. Коды: `200`, `422` (невалидный период).
+- **`GET /api/v1/stats/platforms?from=&to=`** — та же статистика в разрезе площадок + аудитория per-площадка (подписчики и дельта за период, просмотры/реакции, где площадка отдаёт); `null` = данные недоступны, UI не показывает их нулями. Примеры JSON обоих ответов — [22-analytics.md](22-analytics.md) §5. Коды: `200`, `422`.
 
 ### Мета
 

@@ -9,7 +9,7 @@
 
 Логирование — `log/slog` из stdlib, без сторонних логгеров. Настройка централизована в `internal/obs` ([01-architecture.md](01-architecture.md) §3): формат `text | json` и уровень — из конфига `logging.format` / `logging.level` ([14-config.md](14-config.md)); handler создаётся один раз при старте и передаётся компонентам через wiring в `cmd/rupor`.
 
-Канонические поля каждой записи: `time`, `level`, `msg`, `component` — источник записи из фиксированного словаря (`api | core | scheduler | store | media | notify | adapter.telegram | adapter.vk | …`). Контекстные поля, добавляемые там, где применимы: `post_id`, `publication_id`, `platform`, `attempt`, `duration_ms`, `error`. Имена полей — единые по всему коду; новые поля добавляются в этот список, а не изобретаются на месте.
+Канонические поля каждой записи: `time`, `level`, `msg`, `component` — источник записи из фиксированного словаря (`api | core | scheduler | store | media | notify | stats | adapter.telegram | adapter.vk | …`). Контекстные поля, добавляемые там, где применимы: `post_id`, `publication_id`, `platform`, `attempt`, `duration_ms`, `error`. Имена полей — единые по всему коду; новые поля добавляются в этот список, а не изобретаются на месте.
 
 Секреты в логи не попадают никогда (NFR-2): все записи проходят через slog-редактор из [12-security.md](12-security.md), который маскирует значения секретных ключей конфига и расшифрованные credentials площадок на любом уровне, включая `debug`. Содержимое постов в логи тоже не пишется — только идентификаторы.
 
@@ -39,6 +39,7 @@ Access-лог HTTP — одна строка на запрос на уровне
 | `rupor_http_requests_total` | counter | `method`, `route`, `code` | HTTP-запросы к API и UI |
 | `rupor_http_request_duration_seconds` | histogram | `route` | Длительность обработки HTTP-запроса |
 | `rupor_notifications_total` | counter | `channel="telegram\|email\|webhook"`, `result="ok\|error"` | Отправки уведомлений о сбоях публикации ([21-notifications.md](21-notifications.md) §4) |
+| `rupor_stats_collect_total` | counter | `platform`, `result="ok\|error"` | Циклы сбора статистики аудитории, M4 ([22-analytics.md](22-analytics.md) §4) |
 | `go_*`, `process_*` | — | — | Стандартные коллекторы client_golang (goroutines, GC, RSS, FDs) |
 
 **Кардинальность.** Значения лейблов — только из фиксированных словарей: `platform` — ключи adapter registry, `status`/`result`/`kind`/`state` — закрытые enum'ы, `route` — **шаблон** пути (`/api/v1/posts/{id}`), никогда не сырой путь. Идентификаторы постов и публикаций в лейблы не попадают. Единственное исключение — `account_id` в `rupor_account_health`: аккаунтов единицы, кардинальность фиксирована и мала.
