@@ -31,7 +31,7 @@
 |---|---|---|---|---|
 | `server.listen` | string | `":8080"` | Адрес и порт HTTP-сервера | M0 |
 | `server.base_url` | string | — (обязателен) | Внешний URL инсталляции за реверс-прокси (`https://rupor.example.com`); нужен для абсолютных ссылок и атрибутов cookie | M0 |
-| `server.behind_proxy` | bool | `false` | Доверять заголовку `X-Forwarded-For` от реверс-прокси при определении клиентского IP (влияет на rate limit логина, [12-security.md](12-security.md)); при `false` используется RemoteAddr | M1 |
+| `server.behind_proxy` | bool | `false` | Доверять заголовку `X-Forwarded-For` от реверс-прокси при определении клиентского IP (влияет на rate limit логина, [12-security.md](12-security.md)); при `false` используется RemoteAddr. За реверс-прокси значение `true` обязательно — иначе лимит логина видит всех клиентов одним IP и блокирует владельца ([12-security.md](12-security.md) §4) | M1 |
 | `data_dir` | string | `"./data"` | Каталог данных: media + дефолтное расположение SQLite ([03-storage.md](03-storage.md)) | M0 |
 | `storage.driver` | enum | `sqlite` | Бэкенд хранилища (D-15); v1 — только `sqlite`, значение `postgres` появится вместе с реализацией ([03-storage.md](03-storage.md) §1.2) | M0 |
 | `storage.sqlite.path` | string | `"<data_dir>/rupor.db"` | Путь к файлу SQLite; дефолт — внутри каталога данных | M0 |

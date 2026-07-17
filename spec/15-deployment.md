@@ -7,7 +7,7 @@
 
 ## 1. Артефакты релиза (NFR-7)
 
-- **Бинарник.** Один статический Go-бинарник (`CGO_ENABLED=0`, драйвер SQLite без cgo — D-04) для `linux/amd64`, `linux/arm64` и `darwin/arm64` (последний — для локальной разработки, не «поддерживаемая платформа эксплуатации»). Внутри — embed фронтенда и миграций, снаружи ничего не нужно.
+- **Бинарник.** Один статический Go-бинарник (`CGO_ENABLED=0`, драйвер SQLite без cgo — D-04) для `linux/amd64`, `linux/arm64` и `darwin/arm64` (последний — для локальной разработки, не «поддерживаемая платформа эксплуатации»). Внутри — embed фронтенда, миграций и базы таймзон (`import _ "time/tzdata"`): в scratch/distroless нет tzdata, и без embed любое значение `timezone`, кроме UTC, валило бы старт ([14-config.md](14-config.md)). Снаружи ничего не нужно.
 - **Сборка.** goreleaser; конфиг `.goreleaser.yaml` в корне репозитория с первого дня, в CI начиная с M0 гоняется `goreleaser release --snapshot` — сборка релизных артефактов проверяется на каждом PR, а не в день релиза. Версия/коммит/дата вшиваются через ldflags (их читает `rupor version`, [16-cli.md](16-cli.md)).
 - **Docker-образ.** База — `scratch` или distroless (`static`): в образе только бинарник и ca-certificates. Multi-arch manifest `amd64` + `arm64`. Теги: точный semver (`v1.2.3`), мажор-минор (`1.2`), `latest` на последний стабильный релиз. Публикация — `ghcr.io/jtprogru/rupor`.
 - **Способы установки:** `docker` / `docker compose` (основной путь, раздел 2); прямое скачивание релизного архива:
@@ -60,6 +60,9 @@ rupor слушает plain HTTP на `server.listen` и **не** термини�
 
 ```
 rupor.example.com {
+    @metrics path /metrics
+    respond @metrics 403                # метрики наружу не публикуем (13-observability.md)
+    header Strict-Transport-Security "max-age=31536000"
     reverse_proxy 127.0.0.1:8080
 }
 ```
@@ -72,6 +75,7 @@ server {
     server_name rupor.example.com;
     # ssl_certificate / ssl_certificate_key — certbot или свои
     client_max_body_size 21m;  # согласовано с media.max_upload_mb (дефолт 20) + запас на multipart-обвязку
+    add_header Strict-Transport-Security "max-age=31536000" always;
 
     location /metrics {        # метрики наружу не публикуем (13-observability.md)
         deny all;
@@ -94,7 +98,7 @@ Layout `data_dir` — целиком из [03-storage.md](03-storage.md) §5: `r
 
 ## 5. Бэкап и восстановление (NFR-4)
 
-Процедура для дефолтного sqlite-бэкенда; при внешнем PostgreSQL (v1.x–v2, D-15) бэкап БД делается штатным `pg_dump` силами оператора, а `media/orig/` бэкапится так же. Полный вариант скрипта из [03-storage.md](03-storage.md) §7 (снапшот SQLite через `.backup` — безопасен при работающем сервисе; `media/cache/` не бэкапится — воспроизводим из оригиналов):
+Процедура для дефолтного sqlite-бэкенда; при внешнем PostgreSQL (v1.x–v2, D-15) бэкап БД делается штатным `pg_dump` силами оператора, а `media/orig/` бэкапится так же. Полный вариант скрипта из [03-storage.md](03-storage.md) §7 (снапшот SQLite через `.backup` — безопасен при работающем сервисе; `media/cache/` не бэкапится — воспроизводим из оригиналов). Вместе с данными бэкапится конфиг (или `.env`): в `data_dir` нет `security.credentials_key`, а без ключа `accounts.credentials` из восстановленной БД нерасшифруемы ([12-security.md](12-security.md) §6):
 
 ```bash
 #!/bin/sh
@@ -104,6 +108,7 @@ DEST="/backup/rupor/$(date +%F)"
 mkdir -p "$DEST"
 sqlite3 "$DATA/rupor.db" ".backup '$DEST/rupor.db'"
 rsync -a "$DATA/media/orig/" "$DEST/media/orig/"
+cp /etc/rupor/config.yaml "$DEST/config.yaml"  # без security.credentials_key бэкап БД не расшифровать (12-security §6)
 find /backup/rupor -mindepth 1 -maxdepth 1 -type d -mtime +30 -exec rm -rf {} +  # ротация: 30 дней
 ```
 
