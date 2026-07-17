@@ -70,6 +70,7 @@
 | `notifications.webhook.secret` | string | `""` | Секрет HMAC-SHA256-подписи `X-Rupor-Signature`; пусто = без подписи | M3 |
 | `stats.collect_interval` | duration | `"1h"` | Интервал фонового сбора статистики аудитории ([22-analytics.md](22-analytics.md) §4); `"0"` = сбор выключен, слой активности работает всегда | M4 |
 | `stats.post_window` | duration | `"720h"` | Окно свежести: per-пост метрики собираются для публикаций моложе этого окна (30 суток) | M4 |
+| `audit.retention` | duration | `"8760h"` | Срок хранения записей аудит-журнала ([23-audit-log.md](23-audit-log.md) §5), чистка — на тике планировщика; `"0"` = хранить бессрочно | M4+ |
 
 Типы `duration` — строки в формате Go `time.ParseDuration` (`30s`, `5m`, `1h30m`). Ключи секции `ads.templates` — идентификаторы платформ из adapter registry (`telegram`, `vk`); незаданная платформа наследует дефолтный шаблон.
 
@@ -172,6 +173,9 @@ notifications:
 stats:
   collect_interval: "1h"               # фоновый сбор статистики аудитории (22-analytics.md); "0" = выключено
   post_window: "720h"                  # per-пост метрики — для публикаций моложе окна (30 суток)
+
+audit:
+  retention: "8760h"                   # хранение аудит-журнала (23-audit-log.md); "0" = бессрочно
 ```
 
 ## 5. Валидация при старте

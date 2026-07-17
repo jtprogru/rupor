@@ -70,6 +70,8 @@
 
 - Аналитика, слой 1 — активность из собственной БД: `/api/v1/stats/*`, экран `/stats` — [22-analytics.md](22-analytics.md) §2
 - Аналитика, слой 2 — аудитория площадок: `StatsProvider`, снапшоты, сборщик — [22-analytics.md](22-analytics.md) §3–4
+- Аудит-журнал действий: append-only `audit_log`, `GET /api/v1/audit`, экран `/audit`, ретенция — [23-audit-log.md](23-audit-log.md)
+- Мультитенантность в пределах инсталляции (v2.0 — мажор: меняется модель auth): учётки в БД, роли, изоляция ресурсов, персональные API-токены — [24-multi-tenancy.md](24-multi-tenancy.md)
 - Зеркалирование TG→VK — [17-mirroring.md](17-mirroring.md)
 - `rupor publish --file` + Obsidian-воркфлоу — [16-cli.md](16-cli.md) §3
 - Новые адаптеры: Mastodon (самый дешёвый), git-блог, Bluesky, X — [04-adapters.md](04-adapters.md) §8

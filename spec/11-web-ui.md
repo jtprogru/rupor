@@ -20,6 +20,10 @@ Server-side rendering через `html/template` + **HTMX** для интера�
 | `/queue` | Запланированные: список + календарь (FR-16, раздел 8) | M3 |
 | `/settings/accounts` | Площадки + здоровье подключений (FR-24) | M1, health — M3 |
 | `/stats` | Статистика: сводно + per-площадка (FR-27, [22-analytics.md](22-analytics.md) §6) | M4 |
+| `/audit` | Аудит-журнал действий (FR-28, [23-audit-log.md](23-audit-log.md) §7) | M4+ |
+
+v2 (мультитенантность, FR-29): добавляются `/settings/users` (admin), `/settings/profile`, `/settings/tokens` — состав в [24-multi-tenancy.md](24-multi-tenancy.md) §7, строки переносятся в таблицу при реализации (spec-first).
+
 Отдельный `/dashboard` не делаем: здоровье подключений показываем прямо на `/settings/accounts` (FR-24), чтобы не плодить экраны. Все мутации выполняются HTMX-запросами к API из [10-api.md](10-api.md) — никаких дублирующих form-handler'ов с собственной логикой; UI — тонкий клиент собственного API.
 
 ## 3. Конструктор поста (FR-1)
