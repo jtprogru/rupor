@@ -56,7 +56,8 @@
 
 | Задача | Спека |
 |---|---|
-| Отложенные посты: scheduled, вкладка очереди, правка/отмена до срока | [08-scheduler.md](08-scheduler.md) |
+| Отложенные посты: scheduled, вкладка очереди (список + календарь), правка/отмена до срока | [08-scheduler.md](08-scheduler.md), [11-web-ui.md](11-web-ui.md) §8 |
+| Уведомления о сбоях публикации: каналы tg/email/webhook, `POST /api/v1/notifications/test` | [21-notifications.md](21-notifications.md) |
 | Edit/Delete опубликованного по кнопке per-платформа | [07-publishing.md](07-publishing.md) §6 |
 | Health площадок: фоновая проверка, индикация в настройках | [13-observability.md](13-observability.md) §4, [11-web-ui.md](11-web-ui.md) §7 |
 | Дока деплоя: docker-compose, Caddy/nginx, бэкапы, systemd | [15-deployment.md](15-deployment.md) |
@@ -74,6 +75,10 @@
 - PostgreSQL-бэкенд хранилища (по спросу: managed-БД, привычные бэкапы) — [03-storage.md](03-storage.md) §1.2
 - OIDC — [12-security.md](12-security.md) §2 (интерфейс Authenticator)
 - MCP-сервер `rupor mcp` — [16-cli.md](16-cli.md) §5
+- Слоты публикации: предустановленные времена и постановка «в ближайший свободный слот» — [11-web-ui.md](11-web-ui.md) §8
+- Загрузка вложений по URL (`POST /api/v1/attachments` с `{"url": …}`; потребует anti-SSRF-проработки — [12-security.md](12-security.md) §4) — [10-api.md](10-api.md)
+- Расширение уведомлений: health-события аккаунтов, дайджесты — [21-notifications.md](21-notifications.md) §1
+- Kubernetes/Helm-чарт (по спросу; v1 — бинарник и docker-compose, [15-deployment.md](15-deployment.md))
 
 ## 6. Definition of Done v1.0 (раздел 11 ТЗ, проверяемый чеклист)
 
@@ -86,6 +91,7 @@
 - [ ] Сервис развёрнут на чистой VPS через docker-compose по инструкции README человеком, который видит проект впервые, за ≤ 15 минут ([15-deployment.md](15-deployment.md) §9).
 - [ ] `/metrics` скрейпится Prometheus'ом; метрики публикаций и глубины очереди меняются ([13-observability.md](13-observability.md) §6).
 - [ ] Тест отказа: VK-токен ломается намеренно → пост уходит в TG, VK-задача падает с причиной → токен чинится → Retry доводит пост в VK без дубля в Telegram (S5, FR-13).
+- [ ] В том же тесте отказа настроенный канал уведомлений (Telegram) приносит сообщение о сбое с причиной и ссылкой на пост ([21-notifications.md](21-notifications.md)).
 - [ ] Бэкап снят и восстановлен по инструкции; пост-история и медиа на месте ([03-storage.md](03-storage.md) §7).
 
 ## 7. Приёмочные критерии

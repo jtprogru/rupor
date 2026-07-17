@@ -3,7 +3,7 @@
 - **Статус:** зафиксировано
 - **Milestone:** M1 (пайплайн, ретраи), M3 (edit/delete)
 - **Покрывает:** FR-11–FR-13, FR-15, S5; решение D-08
-- **Смежные файлы:** [03-storage.md](03-storage.md), [04-adapters.md](04-adapters.md), [08-scheduler.md](08-scheduler.md), [09-ads-marking.md](09-ads-marking.md)
+- **Смежные файлы:** [03-storage.md](03-storage.md), [04-adapters.md](04-adapters.md), [08-scheduler.md](08-scheduler.md), [09-ads-marking.md](09-ads-marking.md), [21-notifications.md](21-notifications.md)
 
 ## 1. State-машина поста (FR-11)
 
@@ -51,7 +51,7 @@ stateDiagram-v2
 | `pending` | воркер захватил задачу | `next_attempt_at IS NULL OR next_attempt_at <= now` (выборка — 03 §4) | `in_flight` | `attempts += 1`; `updated_at = now` |
 | `in_flight` | `Publish` успешен (или `Prober.Exists` нашёл пост, §5) | — | `done` | запись `platform_post_id`, `platform_post_url` из `PostRef`; `published_at = now`; `updated_at = now`; пересчёт агрегата (§3) |
 | `in_flight` | `ErrRetryable` / `ErrRateLimited` | `attempts < max` (§4) | `retry_wait` | `error`, `error_kind`, `next_attempt_at` по формуле §4; `updated_at = now` |
-| `in_flight` | `ErrPermanent`, либо любая ошибка при `attempts >= max` | — | `failed` | `error`, `error_kind`; `updated_at = now`; пересчёт агрегата (§3) |
+| `in_flight` | `ErrPermanent`, либо любая ошибка при `attempts >= max` | — | `failed` | `error`, `error_kind`; `updated_at = now`; пересчёт агрегата (§3); уведомление о сбое ([21-notifications.md](21-notifications.md)) |
 | `retry_wait` | наступил `next_attempt_at` | воркер захватил (03 §4) | `in_flight` | `attempts += 1`; `updated_at = now` |
 | `failed` | кнопка «Повторить» | — | `pending` | `next_attempt_at = NULL`; `attempts` **обнуляется** — задача снова получает полный бюджет автопопыток (история попыток остаётся в логах и метриках); `updated_at = now` |
 | `in_flight` | рестарт процесса | процесс упал посреди попытки | `retry_wait` | `next_attempt_at = now`, `error_kind = 'retryable'` (03 §4 — прошлые значения недостоверны); дальше — путь идемпотентности §5 |

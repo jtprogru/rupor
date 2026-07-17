@@ -62,6 +62,7 @@ v1-реализация — локальная (сравнение с `auth.user
 | `auth.password_hash` | конфиг или env (`RUPOR_AUTH_PASSWORD_HASH`) |
 | `auth.api_token` | конфиг или env |
 | `security.credentials_key` | конфиг или env |
+| `notifications.telegram.bot_token`, `notifications.email.password`, `notifications.webhook.secret` | конфиг или env ([21-notifications.md](21-notifications.md)) |
 | Токены площадок (bot token, access token) | только БД: `accounts.credentials` BLOB, шифрованы (раздел 6); в конфиге не живут |
 
 В логи секреты не попадают никогда — гарантируется машинно, а не дисциплиной: slog-обёртка в `internal/obs` редактирует записи на всех уровнях — значения секретных ключей конфига и всё, что похоже на токены в текстах ошибок адаптеров (тела ответов API площадок могут эхом возвращать токен из запроса), маскируются `***`. Обязательный тест: прогнать сценарии с известным тестовым токеном (включая ошибку адаптера на `logging.level: debug`) и убедиться grep'ом, что токен не встречается в выводе логов ни разу.

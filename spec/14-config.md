@@ -21,7 +21,7 @@
 2. В отдельном файле с правами `0600`, который подключается основным конфигом на уровне деплоя (рекомендация для продакшена в доке: секция `auth`/`security` выносится во второй файл, склейка — ответственность оператора; rupor не реализует `include`).
 3. Через env-переменные (`RUPOR_AUTH_API_TOKEN=...`) — рекомендуемый способ для docker-compose.
 
-Секретные ключи конфига: `auth.password_hash`, `auth.api_token`, `security.credentials_key`. Токены площадок (Telegram bot token, VK access token) в конфиге **не живут**: они хранятся в БД в таблице `accounts`, зашифрованные ключом `security.credentials_key` (AES-256-GCM, D-12, [12-security.md](12-security.md)).
+Секретные ключи конфига: `auth.password_hash`, `auth.api_token`, `security.credentials_key`, `notifications.telegram.bot_token`, `notifications.email.password`, `notifications.webhook.secret`. Токены площадок (Telegram bot token, VK access token) в конфиге **не живут**: они хранятся в БД в таблице `accounts`, зашифрованные ключом `security.credentials_key` (AES-256-GCM, D-12, [12-security.md](12-security.md)).
 
 Секреты никогда не пишутся в логи. Это гарантируется машинно: slog-редактор (`internal/obs`) маскирует значения секретных ключей во всех записях на любом уровне логирования; список маскируемых ключей и механика — [12-security.md](12-security.md).
 
@@ -57,6 +57,17 @@
 | `logging.format` | enum | `text` | Формат логов slog: `text` \| `json` (NFR-3) | M0 |
 | `metrics.enabled` | bool | `true` | Экспорт Prometheus-метрик на `/metrics` (NFR-3) | M0 |
 | `health.check_interval` | duration | `"15m"` | Интервал фоновой проверки подключений площадок `HealthChecker` ([13-observability.md](13-observability.md)); `"0"` = выключено | M3 |
+| `notifications.telegram.bot_token` | string | `""` | Бот Telegram-канала уведомлений о сбоях ([21-notifications.md](21-notifications.md)) — отдельный от аккаунтов публикации; пусто = канал выключен | M3 |
+| `notifications.telegram.chat_id` | string | `""` | Получатель уведомлений: id чата или `@username` | M3 |
+| `notifications.email.smtp_host` | string | `""` | SMTP-хост email-канала уведомлений; пусто = канал выключен | M3 |
+| `notifications.email.smtp_port` | int | `587` | SMTP-порт | M3 |
+| `notifications.email.username` | string | `""` | SMTP-логин | M3 |
+| `notifications.email.password` | string | `""` | SMTP-пароль | M3 |
+| `notifications.email.from` | string | `""` | Адрес отправителя | M3 |
+| `notifications.email.to` | string | `""` | Адрес получателя | M3 |
+| `notifications.email.starttls` | bool | `true` | STARTTLS при отправке; `false` — только для тестовых стендов ([21-notifications.md](21-notifications.md) §3.2) | M3 |
+| `notifications.webhook.url` | string | `""` | URL webhook-канала уведомлений; пусто = канал выключен | M3 |
+| `notifications.webhook.secret` | string | `""` | Секрет HMAC-SHA256-подписи `X-Rupor-Signature`; пусто = без подписи | M3 |
 
 Типы `duration` — строки в формате Go `time.ParseDuration` (`30s`, `5m`, `1h30m`). Ключи секции `ads.templates` — идентификаторы платформ из adapter registry (`telegram`, `vk`); незаданная платформа наследует дефолтный шаблон.
 
@@ -137,6 +148,24 @@ metrics:
 
 health:
   check_interval: "15m"                # фоновая проверка подключений площадок; "0" = выключено
+
+# Уведомления о сбоях публикации (21-notifications.md).
+# Канал включён, если его секция заполнена; частично заполненная секция — ошибка старта.
+notifications:
+  telegram:
+    bot_token: ""                      # отдельный бот для уведомлений; пусто = канал выключен
+    chat_id: ""                        # id чата или @username
+  email:
+    smtp_host: ""                      # пусто = канал выключен
+    smtp_port: 587
+    username: ""
+    password: ""
+    from: ""
+    to: ""
+    starttls: true                     # false — только для тестовых стендов
+  webhook:
+    url: ""                            # пусто = канал выключен
+    secret: ""                         # HMAC-подпись X-Rupor-Signature; пусто = без подписи
 ```
 
 ## 5. Валидация при старте
@@ -144,6 +173,7 @@ health:
 - **Отсутствующий файл конфига** — ошибка старта с внятным сообщением (какой путь искали, как указать `--config`). Исключение: если все обязательные ключи заданы через env, отсутствие файла допустимо — сценарий «чистый docker без volume под конфиг».
 - **Неизвестный ключ в YAML** — ошибка старта: декодер `yaml.v3` работает в строгом режиме (`KnownFields(true)`), сообщение называет неизвестный ключ. Это защита от опечаток (`schedular:` не должен молча игнорироваться).
 - **Невалидные значения** — ошибка старта: строка не парсится как duration, `timezone` не находится в базе IANA, `security.credentials_key` после base64-декодирования не равен 32 байтам, `position`/`degradation`/`long_post_strategy`/`logging.*` вне enum, `storage.driver` вне списка реализованных бэкендов (в v1 — только `sqlite`), `scheduler.workers` < 1, отсутствует обязательный ключ milestone'а.
+- **Частично заполненная секция канала уведомлений** — ошибка старта: канал либо выключен (ключи секции пусты), либо заполнен полностью; сообщение перечисляет недостающие ключи ([21-notifications.md](21-notifications.md) §5).
 - Валидация собирает **все** проблемы и выводит их одним списком, а не падает на первой — оператор чинит конфиг за один заход.
 - Env-переменные проходят ту же валидацию, что и значения из файла, после наложения override.
 

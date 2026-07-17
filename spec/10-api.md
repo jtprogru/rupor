@@ -86,6 +86,7 @@ REST поверх JSON (UTF-8), префикс `/api/v1`. Роутинг — std
 | `POST /api/v1/attachments`, `DELETE /api/v1/attachments/{id}` | загрузка/удаление вложений | M1 |
 | `GET /api/v1/attachments/{id}/file` | отдача файла вложения | M1 |
 | `GET/POST /api/v1/accounts`, `PATCH/DELETE /api/v1/accounts/{id}`, `POST /api/v1/accounts/{id}/test` | подключения площадок | M1 (PATCH — M3) |
+| `POST /api/v1/notifications/test` | тестовая отправка во все настроенные каналы уведомлений | M3 |
 | `GET /api/v1/meta` | таймзона и версия инсталляции (для API-клиентов и CLI) | M4 |
 | `GET /healthz`, `GET /readyz`, `GET /metrics` | служебные, вне `/api/v1` | M0 |
 
@@ -147,6 +148,10 @@ REST поверх JSON (UTF-8), префикс `/api/v1`. Роутинг — std
 - **`PATCH /api/v1/accounts/{id}`** — правка подключения: `display_name` и/или `params` (`params` заменяются целиком и перешифровываются, частичного мержа нет; в ответах не появляются). Сценарий — ротация протухшего или скомпрометированного токена без удаления аккаунта: журнал `publications` сохраняется, обходной путь «создать новый аккаунт рядом» не нужен. Ответ `200` (аккаунт без `params`). Коды: `200`, `404`, `422` (неполные `params` по схеме адаптера).
 - **`DELETE /api/v1/accounts/{id}`** — удаление подключения. Коды: `204`, `404`, `409` (по аккаунту существуют `publications` — журнал не рвём; для ротации токена есть `PATCH`).
 - **`POST /api/v1/accounts/{id}/test`** — проверка соединения кнопкой Test (FR-24): вызов `HealthChecker.CheckHealth` (04 §2), результат пишется в `health_status`/`health_error`/`health_checked_at`. Ответ `200`: `{"status": "ok", "error": null}` либо `{"status": "error", "error": "chat not found"}`. Коды: `200`, `404`.
+
+### Уведомления
+
+- **`POST /api/v1/notifications/test`** — тестовое событие во все настроенные каналы уведомлений о сбоях ([21-notifications.md](21-notifications.md) §6). Каналы настраиваются только в конфиге — API их не создаёт и не редактирует. Ответ `200`: `{"items": [{"channel": "telegram", "status": "ok", "error": null}, {"channel": "webhook", "status": "error", "error": "connection refused"}]}` — по элементу на настроенный канал; без настроенных каналов — пустой `items`. Коды: `200`.
 
 ### Мета
 

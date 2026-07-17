@@ -61,6 +61,7 @@ internal/web/         — SSR-шаблоны (html/template), HTMX-фрагме�
 internal/config/      — загрузка YAML + env-override, валидация
 internal/auth/        — пользователь, argon2id, сессии, интерфейс Authenticator (задел OIDC v2)
 internal/media/       — приём загрузок, валидация файлов, оригиналы и кэш пережатых версий
+internal/notify/      — каналы уведомлений о сбоях (telegram/email/webhook), fan-out (D-16)
 internal/obs/         — slog-настройка, Prometheus-метрики, healthz/readyz
 migrations/sqlite/    — SQL-миграции sqlite-бэкенда (embed.FS); у каждого бэкенда свой каталог
 ```
@@ -88,6 +89,7 @@ migrations/sqlite/    — SQL-миграции sqlite-бэкенда (embed.FS);
 | D-13 | Планировщик: in-proc тикер с поллингом SQLite (интервал ~5 с) + воркер-пул фиксированного размера (2–4) | Cron-библиотеки не нужны; idle-нагрузка близка к нулю (NFR-5) | [08-scheduler.md](08-scheduler.md) |
 | D-14 | Метрики: `prometheus/client_golang` | Стандарт де-факто; требуется NFR-3 | [13-observability.md](13-observability.md) |
 | D-15 | Хранилище — за репозиторными интерфейсами в `core`; SQLite (`internal/store/sqlite`) — дефолтный и единственный бэкенд v1; PostgreSQL — опциональная вторая реализация в v1.x–v2 (свой пакет + свои миграции + контрактная тест-сюита), без пересмотра NFR-1 и инварианта одного процесса | Смена СУБД не должна трогать ядро; контракт и правила переносимости зафиксированы заранее, чтобы sqlite-специфика не расползлась по коду | [03-storage.md](03-storage.md) §1 |
+| D-16 | Уведомления о сбоях публикации: каналы telegram/email/webhook, настройка только в конфиге, best-effort без ретраев доставки; email — stdlib `net/smtp`; интерфейс `Notifier` в `core`, реализации в `internal/notify` | Активный сигнал о сбое без обязательного Alertmanager; best-effort не усложняет state-машины публикации; stdlib-SMTP сохраняет allow-list зависимостей | [21-notifications.md](21-notifications.md) |
 
 ## 5. Принципы и бюджеты
 
@@ -107,5 +109,5 @@ migrations/sqlite/    — SQL-миграции sqlite-бэкенда (embed.FS);
 - [ ] `go.mod` не содержит прямых зависимостей вне allow-list из раздела 6.
 - [ ] Layout пакетов соответствует разделу 3; правило зависимостей (`core` не знает о `store`/`api`/`web`) подтверждается компиляцией и ревью импортов.
 - [ ] Preview и публикация проходят через один и тот же вызов `Render` адаптера (проверяется тестом: рендер для preview байт-в-байт совпадает с рендером для публикации).
-- [ ] Каждое решение D-01…D-15 отражено в профильном файле спеки и не противоречит ему.
+- [ ] Каждое решение D-01…D-16 отражено в профильном файле спеки и не противоречит ему.
 - [ ] D-15: ядро (`internal/core`) компилируется без импорта `internal/store`; SQL встречается только в `internal/store/<backend>` (grep-линт в CI, критерий продублирован в [03-storage.md](03-storage.md) §8).
